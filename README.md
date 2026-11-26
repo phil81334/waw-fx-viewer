@@ -1,8 +1,8 @@
 # WaW FX Viewer
 
-**An unofficial community app. Not affiliated with Treyarch, Activision or UGX.**
-
 Browse World at War's Modtools effects by eye, play a visual preview and copy the filename. Made by [phil81334](https://github.com/phil81334). Built with JavaScript, Rust, Vite and Tauri, with a native Direct3D 9 viewport.
+
+WaW FX Viewer is not affiliated with Treyarch, Activision or any modding community.
 
 ![WaW FX Viewer](images/waw-fx-viewer-v0.1.0.png)
 
@@ -62,9 +62,11 @@ Next time, run `npm run dev`, or click the play button beside **dev** in VS Code
 | --- | --- |
 | `npm run dev` | Opens the desktop app for development. |
 | `npm run dev:web` | Shows the UI in a browser. Cannot read effects or play native previews. |
-| `npm run build` | Creates `release/waw-fx-viewer.exe`. |
+| `npm run build` | Creates `release/vX.Y.Z/waw-fx-viewer.exe`. |
 | `npm run build:web` | Builds the UI files only. No EXE. |
 
-To make your own EXE, run `npm run build`, then copy `release/waw-fx-viewer.exe` beside `CoDWaW.exe`.
+The version folder matches `package.json`. If that version is already archived, the build prints the location of your newly compiled EXE.
+
+To make your own EXE, run `npm run build`, then copy `release/vX.Y.Z/waw-fx-viewer.exe` beside `CoDWaW.exe`.
 
 [Credits](ATTRIBUTION.md) · [GPL-3.0 licence](LICENCE)
