@@ -11,7 +11,7 @@
     <main id="app" hidden>
       <div class="tab-bar">
         <span class="tab">Effects</span>
-        <span id="app-version">WaW FX Viewer | 0.1.0</span>
+        <span id="app-version">WaW FX Viewer | 0.2.0</span>
       </div>
       <section class="panel viewer">
         <div class="search-row">
@@ -42,6 +42,7 @@
             <div class="filename-row">
               <strong id="filename">Effect preview</strong>
               <button id="copy-name" disabled>Copy name</button>
+              <button id="export-effect" disabled>Export FX…</button>
             </div>
             <p id="effect-info" class="hint">Select a thumbnail to play an effect.</p>
             <div id="viewport" tabindex="0" aria-label="Effect preview. Drag to pan; wheel to zoom." data-background="dark">
@@ -101,7 +102,8 @@
       <div class="dialog-body">
         <p>An unofficial tool made for the World at War modding community.</p>
         <p>Browse the installed Modtools effects by eye and play supported visual previews. Find a filename, pause or restart playback, and adjust the playback speed.</p>
-        <p>Choose separate dark, grey, light or checkerboard backgrounds for thumbnails and the viewport. The app automatically chooses a view and distance, keeping the authored effect settings. Some large effects use a labelled close-up that shows only part of the effect. Effects with lights can show a simple light receiver. Sounds, editing, exports and the in-game environment are not included. Unsupported or incomplete effects are left out; Catalogue information shows the counts. Game files are never modified.</p>
+        <p>Export FX copies the original effect and its available dependencies to a folder you choose. The export report lists missing files, lights and sound aliases.</p>
+        <p>Choose separate backgrounds for thumbnails and the viewport. Effects with lights can show a light receiver. Previews are visual only. Catalogue information explains why effects are left out. Game files are never modified.</p>
         <p>Independent of Treyarch, Activision and UGX. Built with JavaScript, Vite, Rust and Tauri. Open source under GPL-3.0; see ATTRIBUTION.md for credits.</p>
         <p class="credit">Created by <strong>phil81334</strong>.</p>
         <label for="repo-url">Source, instructions and releases</label>

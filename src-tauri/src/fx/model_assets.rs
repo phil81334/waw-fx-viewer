@@ -105,8 +105,11 @@ fn version(reader: &mut Reader<'_>) -> Result<(), String> {
 }
 
 pub fn descriptor(path: &Path) -> Result<Descriptor, String> {
-    let bytes = data(path)?;
-    let mut reader = Reader::new(&bytes);
+    descriptor_bytes(&data(path)?)
+}
+
+pub(super) fn descriptor_bytes(bytes: &[u8]) -> Result<Descriptor, String> {
+    let mut reader = Reader::new(bytes);
     version(&mut reader)?;
     reader.skip(1 + 24)?;
     reader.string()?;

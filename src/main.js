@@ -15,6 +15,7 @@ let committedThumbnailBackground = "dark";
 let thumbnailBackgroundRevision = 0;
 let thumbnailBackgroundPending = Promise.resolve();
 let selected = null;
+let exportBusy = false;
 let catalogueStatistics = null;
 let scanBusy = false;
 let cacheBusy = false;
@@ -255,6 +256,7 @@ async function selectEffect(entry) {
   updatePlayback();
   element("filename").textContent = entry.name;
   element("copy-name").disabled = false;
+  element("export-effect").disabled = exportBusy;
   element("effect-info").textContent = "Preparing native preview frames…";
   element("preview-empty").hidden = false;
   element("preview-empty").textContent = "Preparing preview…";
@@ -358,6 +360,7 @@ function resetPreview() {
   catalogue.setSelected(null);
   element("filename").textContent = "Effect preview";
   element("copy-name").disabled = true;
+  element("export-effect").disabled = true;
   element("preview-empty").hidden = false;
   element("preview-empty").textContent = "Select an effect to preview it.";
   element("effect-info").textContent = "Select a thumbnail to play an effect.";
@@ -600,6 +603,32 @@ element("copy-name").addEventListener("click", async () => {
     element("status").textContent = "Done";
   } catch (error) {
     message(`Could not copy the effect name: ${error}`, true);
+  }
+});
+
+element("export-effect").addEventListener("click", async () => {
+  if (!selected || exportBusy) {
+    return;
+  }
+  const { id } = selected;
+  exportBusy = true;
+  const button = element("export-effect");
+  button.disabled = true;
+  button.textContent = "Exporting…";
+  try {
+    const result = await invoke("export_effect", { id });
+    if (result) {
+      const warnings = result.warnings
+        ? " · " + result.warnings + " unresolved. See export.txt."
+        : "";
+      message("Exported " + result.files + " files to " + result.folder + warnings);
+    }
+  } catch (error) {
+    message("Could not export the effect: " + error, true);
+  } finally {
+    exportBusy = false;
+    button.disabled = !selected;
+    button.textContent = "Export FX…";
   }
 });
 

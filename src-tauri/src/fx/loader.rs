@@ -259,9 +259,6 @@ fn parse_text(text: &str, name: &str, hash: &str) -> Result<Value, String> {
 /// Read an actual loose EFX file; names are relative to raw/fx where possible.
 pub fn load(path: &Path) -> Result<Value, String> {
     let bytes = std::fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
-    let text =
-        std::str::from_utf8(&bytes).map_err(|error| format!("{}: {error}", path.display()))?;
-    let hash = format!("{:x}", Sha256::digest(&bytes));
     let normalised = path.to_string_lossy().replace('\\', "/");
     let lower = normalised.to_ascii_lowercase();
     let name = if let Some(start) = lower.rfind("/raw/fx/") {
@@ -272,7 +269,13 @@ pub fn load(path: &Path) -> Result<Value, String> {
             .to_string_lossy()
             .into_owned()
     };
-    parse_text(text, &name, &hash).map_err(|error| format!("{}: {error}", path.display()))
+    parse_bytes(&bytes, &name).map_err(|error| format!("{}: {error}", path.display()))
+}
+
+pub(super) fn parse_bytes(bytes: &[u8], name: &str) -> Result<Value, String> {
+    let text = std::str::from_utf8(bytes).map_err(|error| error.to_string())?;
+    let hash = format!("{:x}", Sha256::digest(bytes));
+    parse_text(text, name, &hash)
 }
 
 /// Return decoded token strings without applying field-specific semantics.

@@ -84,7 +84,7 @@ fn tokenize(text: &str) -> Result<Vec<Token<'_>>, String> {
 /// accidentally turn into an admitted graphics path. Repeated labels inside
 /// one group are idempotent (38 installed files contain these). Assigning the
 /// same label to different techniques rejects instead of guessing precedence.
-pub fn technique(text: &str, requested: &str) -> Result<Option<String>, String> {
+fn mapping(text: &str) -> Result<BTreeMap<&str, &str>, String> {
     let tokens = tokenize(text)?;
     let mut mapping = BTreeMap::new();
     let mut position = 0;
@@ -116,5 +116,13 @@ pub fn technique(text: &str, requested: &str) -> Result<Option<String>, String> 
         position += 2;
     }
 
-    Ok(mapping.get(requested).map(|name| (*name).to_owned()))
+    Ok(mapping)
+}
+
+pub fn technique(text: &str, requested: &str) -> Result<Option<String>, String> {
+    Ok(mapping(text)?.get(requested).map(|name| (*name).to_owned()))
+}
+
+pub fn techniques(text: &str) -> Result<std::collections::BTreeSet<&str>, String> {
+    Ok(mapping(text)?.into_values().collect())
 }

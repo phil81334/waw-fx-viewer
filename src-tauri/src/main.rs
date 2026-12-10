@@ -18,6 +18,7 @@ use std::{
     },
 };
 use tauri::{Emitter, Manager};
+use tauri_plugin_dialog::DialogExt;
 
 struct Runtime {
     game: PathBuf,
@@ -34,6 +35,44 @@ struct Runtime {
 #[derive(Default)]
 struct AppState {
     runtime: Mutex<Option<Arc<Runtime>>>,
+}
+
+#[tauri::command]
+async fn export_effect(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+    state: tauri::State<'_, AppState>,
+    id: String,
+) -> Result<Option<fx::export::Report>, String> {
+    let runtime = runtime(&app, &state)?;
+    let name = runtime
+        .catalogue
+        .read()
+        .map_err(|error| error.to_string())?
+        .effect_name(&id)?
+        .to_owned();
+    let (sender, mut receiver) = tauri::async_runtime::channel(1);
+    app.dialog()
+        .file()
+        .set_parent(&window)
+        .set_title("Choose an export folder")
+        .pick_folder(move |folder| {
+            let _ = sender.try_send(folder);
+        });
+    let Some(folder) = receiver
+        .recv()
+        .await
+        .ok_or("The export folder picker closed unexpectedly.")?
+    else {
+        return Ok(None);
+    };
+    let destination = folder.into_path().map_err(|error| error.to_string())?;
+    tauri::async_runtime::spawn_blocking(move || {
+        fx::export::run(&runtime.game, &destination, &name)
+    })
+    .await
+    .map_err(|error| error.to_string())?
+    .map(Some)
 }
 
 fn game_root() -> Result<PathBuf, String> {
@@ -669,12 +708,14 @@ fn main() {
         .expect("Cannot create the temporary browser profile");
     let profile_path = profile.path().to_path_buf();
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
             get_context,
             viewport_bounds,
             scan_catalogue,
             select_effect,
+            export_effect,
             thumbnail,
             cached_thumbnails,
             set_background,

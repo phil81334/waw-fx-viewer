@@ -34,6 +34,10 @@ pub(crate) fn model_material_info(game: &Path, name: &str) -> Result<Value> {
     Ok(model_material::read(game, name)?.metadata)
 }
 
+pub(super) fn sprite_material_info(game: &Path, name: &str) -> Result<Value> {
+    Ok(material(game, name)?.metadata)
+}
+
 /// The installed FX images use one wavelet-luminance image. Keep its original
 /// luminance semantics (RGB=L, A=1) through D3D9 L8 rather than treating L as alpha.
 /// Other wavelet channel layouts remain outside this bounded renderer path.
@@ -767,8 +771,8 @@ struct LoadedMaterial {
 }
 
 #[derive(Clone)]
-struct ImageSource {
-    archive: PathBuf,
+pub(super) struct ImageSource {
+    pub(super) archive: PathBuf,
     entry: String,
 }
 
@@ -805,14 +809,14 @@ struct CachedImage {
 /// and original bytes bounded in memory, not extracted copies on disk. Source
 /// stamps are rechecked before a hit so a changed archive is never reused.
 #[derive(Default)]
-struct ImageCache {
+pub(super) struct ImageCache {
     archives: VecDeque<OpenArchive>,
     images: VecDeque<CachedImage>,
     retained_bytes: usize,
 }
 
 impl ImageCache {
-    fn read(&mut self, source: &ImageSource) -> Result<Arc<[u8]>> {
+    pub(super) fn read(&mut self, source: &ImageSource) -> Result<Arc<[u8]>> {
         const MAX_OPEN_ARCHIVES: usize = 4;
         const MAX_RETAINED_IMAGES: usize = 64;
         const MAX_RETAINED_BYTES: usize = 32 * 1024 * 1024;
@@ -890,7 +894,7 @@ impl ImageCache {
     }
 }
 
-fn normalized_member(name: &str) -> String {
+pub(super) fn normalized_member(name: &str) -> String {
     name.replace('\\', "/").to_lowercase()
 }
 
@@ -931,6 +935,17 @@ fn image_sources(archives: &mut [PathBuf]) -> Result<HashMap<String, ImageSource
         }
     }
     Ok(sources)
+}
+
+pub(super) fn installed_images(game: &Path) -> Result<HashMap<String, ImageSource>> {
+    let mut archives = fs::read_dir(game.join("main"))?
+        .map(|entry| entry.map(|entry| entry.path()))
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    archives.retain(|path| {
+        path.extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("iwd"))
+    });
+    image_sources(&mut archives)
 }
 
 pub(crate) struct Renderer {
@@ -1489,14 +1504,7 @@ impl Renderer {
             &mut output,
             null_mut(),
         )?;
-        let mut archives = fs::read_dir(game.join("main"))?
-            .map(|entry| entry.map(|entry| entry.path()))
-            .collect::<std::result::Result<Vec<_>, _>>()?;
-        archives.retain(|path| {
-            path.extension()
-                .is_some_and(|extension| extension.eq_ignore_ascii_case("iwd"))
-        });
-        let sources = image_sources(&mut archives)?;
+        let sources = installed_images(game)?;
         Ok(Self {
             device,
             declaration,

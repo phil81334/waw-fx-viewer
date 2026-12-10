@@ -10,6 +10,7 @@ pub(crate) mod camera_visibility;
 pub(crate) mod cloud_geometry;
 pub(crate) mod cloud_motion;
 pub(crate) mod cloud_state;
+pub(crate) mod export;
 pub(crate) mod frames;
 pub(crate) mod geometry;
 pub(crate) mod loader;

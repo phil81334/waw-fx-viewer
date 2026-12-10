@@ -18,7 +18,7 @@ use std::{
     time::UNIX_EPOCH,
 };
 
-const CACHE_VERSION: &str = "fx-catalogue-8";
+const CACHE_VERSION: &str = "fx-catalogue-9";
 const MAX_INDEX_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_THUMBNAIL_BYTES: usize = 2 * 1024 * 1024;
 const MAX_CACHE_BYTES: u64 = 512 * 1024 * 1024;
@@ -486,10 +486,7 @@ impl Catalogue {
         {
             return Err(format!("unsupported: {reason}"));
         }
-        let name = self
-            .names
-            .get(id)
-            .ok_or("Effect is no longer in the catalogue. Click Rescan.")?;
+        let name = self.effect_name(id)?;
         let generation = self.generation();
         let cached = {
             let mut cache = self
@@ -541,6 +538,13 @@ impl Catalogue {
             }
         }
         Ok(value)
+    }
+
+    pub fn effect_name(&self, id: &str) -> Result<&str, String> {
+        self.names
+            .get(id)
+            .map(String::as_str)
+            .ok_or_else(|| "Effect is no longer in the catalogue. Click Rescan.".into())
     }
 
     fn source_unchanged(&self, value: &Value) -> bool {

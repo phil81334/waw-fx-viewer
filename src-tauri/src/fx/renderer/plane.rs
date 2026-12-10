@@ -1,5 +1,4 @@
-//! Deliberately simple owned preview floor. Its base colour is a viewer setting;
-//! the optional point-light pass is the original installed diffuse shader pair.
+//! Preview receiver that adds the original diffuse light over the background.
 //! No preview room, lightmaps, sunlight, specular, shadow or bounced light.
 use super::*;
 
@@ -56,7 +55,6 @@ struct Settings {
     normal_sign: i8,
     height: f32,
     size: f32,
-    base: [f32; 3],
     albedo: [f32; 3],
 }
 
@@ -88,7 +86,6 @@ impl Settings {
         }
         let height = value["height"].as_f64().unwrap_or(-16.0) as f32;
         let size = value["size"].as_f64().unwrap_or(256.0) as f32;
-        let base = vector(&value["baseRgb"], [0.04; 3])?;
         let albedo = vector(&value["albedoRgb"], [0.5; 3])?;
         let x_axis = match value["axis"].as_str().unwrap_or("z") {
             "x" => true,
@@ -106,19 +103,14 @@ impl Settings {
         if !height.is_finite() || !size.is_finite() || size <= 0.0 {
             return Err("Plane size must be positive and its position finite".into());
         }
-        if base
-            .iter()
-            .chain(&albedo)
-            .any(|number| !(0.0..=1.0).contains(number))
-        {
-            return Err("Plane base/albedo RGB must be in 0..1".into());
+        if albedo.iter().any(|number| !(0.0..=1.0).contains(number)) {
+            return Err("Plane albedo RGB must be in 0..1".into());
         }
         Ok(Self {
             x_axis,
             normal_sign,
             height,
             size,
-            base,
             albedo,
         })
     }
@@ -546,7 +538,9 @@ impl Resources {
         if depth_only {
             return Ok(());
         }
-        self.base_state(device, &relative_projection, &world, settings.base)?;
+        // Establish depth and clear the light mask without painting a solid
+        // rectangle over the chosen background.
+        self.mask_state(device, &relative_projection, &world)?;
         device.DrawIndexedPrimitiveUP(
             D3DPT_TRIANGLELIST,
             0,
@@ -577,12 +571,11 @@ impl Resources {
             // Reset only the floor's alpha mask, retaining accumulated RGB and
             // its hardware depth. Otherwise the first light would suppress all
             // later lights through INVDESTALPHA blending.
-            self.base_state(device, &relative_projection, &world, settings.base)?;
+            self.mask_state(device, &relative_projection, &world)?;
             device.SetRenderState(D3DRS_ZWRITEENABLE, 0)?;
             // The original clear-alpha pass disables depth; its purpose is a
             // fresh light mask, not a second geometry visibility decision.
             device.SetRenderState(D3DRS_ZENABLE, 0)?;
-            device.SetRenderState(D3DRS_COLORWRITEENABLE, 8)?;
             device.DrawIndexedPrimitiveUP(
                 D3DPT_TRIANGLELIST,
                 0,
@@ -701,12 +694,11 @@ impl Resources {
         result
     }
 
-    unsafe fn base_state(
+    unsafe fn mask_state(
         &self,
         device: &IDirect3DDevice9,
         projection: &[f32; 16],
         world: &[f32; 16],
-        base: [f32; 3],
     ) -> Result<()> {
         device.SetVertexDeclaration(&self.declaration)?;
         device.SetVertexShader(&self.vertex_shader)?;
@@ -714,10 +706,7 @@ impl Resources {
         device.SetVertexShaderConstantF(0, projection.as_ptr(), 4)?;
         device.SetVertexShaderConstantF(4, world.as_ptr(), 4)?;
         device.SetVertexShaderConstantF(21, [0.0f32, 0.0, 1.0, 0.0].as_ptr(), 1)?;
-        // Preserve the previous byte-quantized viewer base shade exactly. The
-        // original unlit PS multiplies its white texture by c3, including A=0.
-        let base = base.map(|value| (value * 255.0).round() / 255.0);
-        device.SetPixelShaderConstantF(3, [base[0], base[1], base[2], 0.0].as_ptr(), 1)?;
+        device.SetPixelShaderConstantF(3, [0.0f32; 4].as_ptr(), 1)?;
         device.SetTexture(0, &self.white)?;
         for (state, value) in [(1, 3), (2, 3), (5, 1), (6, 1), (7, 0), (11, 0)] {
             device.SetSamplerState(0, D3DSAMPLERSTATETYPE(state), value)?;
@@ -729,7 +718,7 @@ impl Resources {
             (D3DRS_ALPHABLENDENABLE, 0),
             (D3DRS_ALPHATESTENABLE, 0),
             (D3DRS_CULLMODE, D3DCULL_NONE.0 as u32),
-            (D3DRS_COLORWRITEENABLE, 15),
+            (D3DRS_COLORWRITEENABLE, 8),
             (D3DRS_LIGHTING, 0),
             (D3DRS_FOGENABLE, 0),
             (D3DRS_SRGBWRITEENABLE, 0),

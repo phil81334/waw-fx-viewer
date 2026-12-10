@@ -24,7 +24,9 @@ The app reads your installed EFX definitions, materials, shaders, loose models a
 
 **Catalogue information** shows how many effects were found and left out, with named reasons. Thumbnails load as you browse. Effects without a visible preview are hidden. A preview that works on another background returns when you change the thumbnail background. Effects with no output on any background are remembered until **Rescan**; left out does not mean broken. Some effects need source movement or scene geometry. Long tracers can remain tiny when their whole journey is in view.
 
-Effects play for their authored lifetime, including any starting delay. **Loop** replays an effect when its particles and children finish; continuously emitting effects keep running. Sound, editing, exporting and the in-game world/environment are not included.
+Effects play for their authored lifetime, including any starting delay. **Loop** replays an effect when its particles and children finish. Continuously emitting effects keep running. Previews are visual only.
+
+**Export FX…** copies the selected `.efx`, child effects and available dependencies into a new folder at your chosen destination. Original `.iwi` files and other assets keep their WaW paths. `export.txt` lists the copied files, missing references, light elements and sound aliases.
 
 The catalogue and PNG thumbnails are cached in AppData. **Cache…** shows the location and size and lets you clear it. **Rescan** checks the installed files again, clears previews and retries excluded effects. The first scan and uncached previews take longer.
 

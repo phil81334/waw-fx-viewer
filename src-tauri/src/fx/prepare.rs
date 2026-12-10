@@ -474,7 +474,7 @@ fn configure_scene(source: &mut Value) {
         // This receiver exists to make FX lights visible. A large plane must
         // not dominate the fitted bounds of unrelated tiny sparks or models.
         source["previewPlane"] = json!({"axis":"x", "height":-40.0, "size":256.0,
-            "baseRgb":[0.04,0.04,0.04], "albedoRgb":[0.5,0.5,0.5]});
+            "albedoRgb":[0.5,0.5,0.5]});
     } else if source["modelInfo"]
         .as_object()
         .is_some_and(|models| !models.is_empty())
@@ -489,7 +489,7 @@ fn configure_scene(source: &mut Value) {
         // Soft particles still need the model float-Z prepass. This metadata
         // requests that prepass without a visible floor or extra fit bounds.
         source["previewPlane"] = json!({"axis":"x", "height":-40.0, "size":256.0,
-            "baseRgb":[0.04,0.04,0.04], "albedoRgb":[0.5,0.5,0.5], "depthOnly":true});
+            "albedoRgb":[0.5,0.5,0.5], "depthOnly":true});
     } else if let Some(fields) = source.as_object_mut() {
         fields.remove("previewPlane");
     }
